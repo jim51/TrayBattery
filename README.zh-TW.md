@@ -8,7 +8,7 @@
 
 ## 安裝
 
-1. 使用 Windows 10 或 11 x64，需有 Windows 的 PnpDevice 模組。請將 [PowerShell 7 x64](https://learn.microsoft.com/zh-tw/powershell/scripting/install/install-powershell-on-windows) 安裝於標準 Program Files 位置。系統原則須允許執行本機 PowerShell 指令碼。
+1. 使用 Windows 10 或 11 x64。從 1.1 版起，程式直接透過 Windows 內建的 .NET Framework 和裝置管理 API 讀取電量。**不必安裝 PowerShell 7、調整指令碼原則或另外下載執行環境。**
 2. 下載並執行 **TrayBattery-Setup-x64.exe**，只安裝給目前使用者。安裝檔未經程式碼簽章，Windows 可能提示發行者不明。執行前請先比對發行頁提供的 SHA-256 校驗碼。
 3. 保留 **Start TrayBattery when I sign in** 勾選，登入後就會自動啟動。最後一頁勾選 **Launch TrayBattery**。若圖示藏在右下角的「∧」裡，可拖曳到時鐘旁。
 
@@ -39,5 +39,5 @@ pwsh -NoProfile -File ./Build.ps1
 安裝檔與 SHA256SUMS.txt 會輸出到 dist/。以下測試涵蓋圖示、隱藏、還原和實際掃描，輸出可能含個人裝置名稱，分享前請遮蔽。
 
 ~~~powershell
-pwsh -NoProfile -STA -File ./Battery.ps1 -Check
+(Start-Process -FilePath ./dist/TrayBattery.exe -ArgumentList '-Check' -Wait -PassThru -WindowStyle Hidden).ExitCode  # OK = 0
 ~~~

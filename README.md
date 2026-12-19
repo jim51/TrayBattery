@@ -8,7 +8,7 @@ See the lowest reported Bluetooth battery percentage in the Windows notification
 
 ## Install
 
-1. Use Windows 10 or 11 x64 with the Windows PnpDevice module. Install [PowerShell 7 x64](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-windows) in the standard Program Files location. Local PowerShell scripts must be permitted by your system policy.
+1. Use Windows 10 or 11 x64. Version 1.1 uses the built-in .NET Framework and Windows device APIs. **No separate PowerShell installation or script policy changes required.**
 2. Download and run **TrayBattery-Setup-x64.exe**. This unsigned, per-user installer may trigger a Windows publisher warning. Compare the SHA-256 hash with the release checksum before running.
 3. Keep **Start TrayBattery when I sign in** selected for automatic startup. Select **Launch TrayBattery** on the last page. If the icon is hidden, drag it from the overflow menu to the taskbar.
 
@@ -39,5 +39,5 @@ pwsh -NoProfile -File ./Build.ps1
 The installer and SHA256SUMS.txt are written to dist/. The check below tests display states, hide/restore and a live scan. Its output may contain personal device names. Redact them before sharing.
 
 ~~~powershell
-pwsh -NoProfile -STA -File ./Battery.ps1 -Check
+(Start-Process -FilePath ./dist/TrayBattery.exe -ArgumentList '-Check' -Wait -PassThru -WindowStyle Hidden).ExitCode  # OK = 0
 ~~~

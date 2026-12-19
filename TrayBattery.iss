@@ -1,4 +1,4 @@
-#define Version "1.0.0"
+#define Version "1.1.0"
 [Setup]
 AppId=jim51.TrayBattery
 AppName=TrayBattery
@@ -20,17 +20,22 @@ DisableProgramGroupPage=yes
 Name: "startup"; Description: "Start TrayBattery when I sign in"
 [Files]
 Source: "dist\TrayBattery.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "Battery.ps1"; DestDir: "{app}"; Flags: ignoreversion
+
 Source: "README*.md"; DestDir: "{app}"; Flags: ignoreversion
+[InstallDelete]
+Type: files; Name: "{app}\Battery.ps1"; Check: IsLegacyScript
 [Icons]
 Name: "{userprograms}\TrayBattery"; Filename: "{app}\TrayBattery.exe"
 Name: "{userstartup}\TrayBattery"; Filename: "{app}\TrayBattery.exe"; Parameters: "-Tray"; Tasks: startup
 [Run]
 Filename: "{app}\TrayBattery.exe"; Parameters: "-Tray"; Description: "Launch TrayBattery"; Flags: nowait postinstall skipifsilent
 [Code]
-function InitializeSetup(): Boolean;
+function IsLegacyScript(): Boolean;
+var
+  Path: String;
 begin
-  Result := FileExists(ExpandConstant('{commonpf64}\PowerShell\7\pwsh.exe'));
-  if not Result then
-    SuppressibleMsgBox('Install PowerShell 7 x64 in Program Files first, then rerun Setup. https://aka.ms/powershell-release?tag=stable', mbError, MB_OK, IDOK);
+  Path := ExpandConstant('{app}\Battery.ps1');
+  Result := False;
+  if FileExists(Path) then
+    Result := CompareText(GetSHA256OfFile(Path), '9e259ac95841938196d40b1483a3ac673cbbac3156abe4146d953ad98eeaef3b') = 0;
 end;
