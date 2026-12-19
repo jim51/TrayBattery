@@ -16,7 +16,7 @@ using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 using Media = System.Windows.Media;
 
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 [assembly: AssemblyProduct("TrayBattery")]
 
 sealed class TrayBattery
@@ -155,6 +155,19 @@ sealed class TrayBattery
         if (shown != 100) return 3;
         Render(new Dictionary<string,int>());
         if (shown != null || list.Children.Count != 0) return 4;
+        var online = Guid.NewGuid();
+        var devices = new[] {
+            new Bluetooth.Device { ContainerId = Guid.NewGuid(), Name = "offline", Level = 1 },
+            new Bluetooth.Device { ContainerId = online, Name = "online", Level = 80 },
+            new Bluetooth.Device { Name = "unknown", Level = 2 },
+            new Bluetooth.Device { ContainerId = online, Name = "missing" }
+        };
+        Render(Bluetooth.ConnectedReadings(devices, id => id == online || id == Guid.Empty));
+        if (shown != 80 || list.Children.Count != 2) return 7;
+        Render(Bluetooth.ConnectedReadings(devices, id => false));
+        if (shown != null || list.Children.Count != 0) return 8;
+        using (var icon = tray.Icon.ToBitmap())
+            if (icon.GetPixel(0, 0).ToArgb() != ColorTranslator.FromHtml("#CBD5E1").ToArgb()) return 9;
         panel.Opacity = 0;
         Show();
         panel.Hide();

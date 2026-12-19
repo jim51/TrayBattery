@@ -22,7 +22,7 @@ See the lowest reported Bluetooth battery percentage in the Windows notification
 
 Hover for a short summary. Click for the full list and last check time. Drag the header to move the panel. **−** hides it. **×** or right-click → **Exit** quits until you start it again or sign in with automatic startup enabled.
 
-Windows may retain an old value after disconnection. The app groups Bluetooth PnP nodes by device container and uses the first valid 0–100 reading per group. It waits 10 seconds after each scan. Devices without a reading are omitted. No device names or readings are sent to a server.
+Only devices that Windows reports as connected are shown. If none are connected, the next scan replaces the percentage with a gray dash. The app groups Bluetooth PnP nodes by device container and uses the first valid 0–100 reading per group. It waits 10 seconds after each scan. Devices without a reading are omitted. No device names or readings are sent to a server.
 
 ## Update or remove
 

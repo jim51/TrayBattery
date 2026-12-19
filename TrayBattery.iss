@@ -1,4 +1,4 @@
-#define Version "1.1.0"
+#define Version "1.1.1"
 [Setup]
 AppId=jim51.TrayBattery
 AppName=TrayBattery

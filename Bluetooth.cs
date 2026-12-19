@@ -58,8 +58,52 @@ public static class Bluetooth
         return data;
     }
 
-    private sealed class Device
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CompositeKey
     {
+        public PropertyKey Key;
+        public uint Store;
+        public IntPtr Locale;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Property
+    {
+        public CompositeKey Key;
+        public uint Type, Size;
+        public IntPtr Buffer;
+    }
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int DevGetObjectProperties(uint objectType, string id, uint flags,
+        uint requested, ref CompositeKey key, out uint count, out IntPtr properties);
+
+    [DllImport("cfgmgr32.dll")]
+    private static extern void DevFreeObjectProperties(uint count, IntPtr properties);
+
+    private static bool IsConnected(Guid container)
+    {
+        const uint DeviceContainer = 2, BooleanType = 17;
+        // DEVPKEY_DeviceContainer_IsConnected belongs to the container, not the battery service.
+        var key = new CompositeKey { Key = new PropertyKey("78C34FC8-104A-4ACA-9EA4-524D52996E57", 55) };
+        uint count;
+        IntPtr properties;
+        if (DevGetObjectProperties(DeviceContainer, container.ToString("B"), 0, 1,
+            ref key, out count, out properties) < 0) return false;
+        try
+        {
+            if (count != 1 || properties == IntPtr.Zero) return false;
+            var value = (Property)Marshal.PtrToStructure(properties, typeof(Property));
+            return value.Type == BooleanType && value.Size == 1 && value.Buffer != IntPtr.Zero &&
+                Marshal.ReadByte(value.Buffer) != 0;
+        }
+        finally { DevFreeObjectProperties(count, properties); }
+    }
+
+
+    internal sealed class Device
+    {
+        public Guid ContainerId;
         public string Name;
         public int? Level;
     }
@@ -78,7 +122,7 @@ public static class Bluetooth
             Guid group = container != null && container.Length == 16 ? new Guid(container) : Guid.Empty;
             string key = group == Guid.Empty ? id : group.ToString();
             Device device;
-            if (!groups.TryGetValue(key, out device)) groups[key] = device = new Device();
+            if (!groups.TryGetValue(key, out device)) groups[key] = device = new Device { ContainerId = group };
 
             // Battery reports can come from a child service rather than the named device.
             byte[] level = Read(node, Battery, ByteType, 1);
@@ -92,10 +136,15 @@ public static class Bluetooth
             }
         }
 
+        return ConnectedReadings(groups.Values, IsConnected);
+    }
+
+    internal static Dictionary<string, int> ConnectedReadings(IEnumerable<Device> devices, Func<Guid, bool> connected)
+    {
         var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (Device device in groups.Values)
+        foreach (Device device in devices)
         {
-            if (!device.Level.HasValue) continue;
+            if (!device.Level.HasValue || device.ContainerId == Guid.Empty || !connected(device.ContainerId)) continue;
             string name = String.IsNullOrWhiteSpace(device.Name) ? "Bluetooth" : device.Name;
             string label = name;
             for (int i = 2; result.ContainsKey(label); i++) label = name + " (" + i + ")";
